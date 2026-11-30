@@ -1,0 +1,13 @@
+marcado,peso_hamming,canal,p,k1,P1,k_star,C_star
+000000,0,Despolarizante,0.05,4,0.341,2,8.85
+000000,0,Desfasamiento puro,0.05,5,0.487,2,7.0
+000000,0,Amortiguamiento de amplitud,0.05,5,0.832,3,5.34
+000111,3,Despolarizante,0.05,4,0.341,2,8.85
+000111,3,Desfasamiento puro,0.05,5,0.487,2,7.0
+000111,3,Amortiguamiento de amplitud,0.05,5,0.505,3,7.57
+111111,6,Despolarizante,0.05,4,0.341,2,8.85
+111111,6,Desfasamiento puro,0.05,5,0.487,2,7.0
+111111,6,Amortiguamiento de amplitud,0.05,4,0.32,2,9.95
+111111,6,Despolarizante (lambda igual),0.05,4,0.341,2,8.85
+111111,6,Desfasamiento puro (lambda igual),0.0333,5,0.601,3,6.52
+111111,6,Amortiguamiento de amplitud (lambda igual),0.1289,3,0.084,1,16.97

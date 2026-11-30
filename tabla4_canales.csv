@@ -1,0 +1,4 @@
+Canal,k1,P1,k_star,C_star
+Despolarizante,4,0.341,2,8.85
+Desfasamiento puro ($T_2$),5,0.487,2,7.0
+Amortiguamiento de amplitud ($T_1$),4,0.32,2,9.95
