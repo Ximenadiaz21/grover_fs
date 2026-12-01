@@ -12,8 +12,7 @@ import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.ticker import ScalarFormatter
-
+from matplotlib.ticker import NullFormatter, ScalarFormatter
 # Matrices de Pauli e identidad de 1 qubit (para validación y canales de Kraus)
 I2 = np.eye(2, dtype=np.complex128)
 X = np.array([[0, 1], [1, 0]], dtype=np.complex128)
@@ -390,6 +389,7 @@ def main():
     ax.set_yscale("log")
     ax.yaxis.set_major_formatter(ScalarFormatter())
     ax.set_yticks([2, 5, 10, 20, 30, 50])
+    ax.yaxis.set_minor_formatter(NullFormatter())
     ax.set_xlabel("Probabilidad de error $p$ por qubit y por iteración")
     ax.set_ylabel("Consultas esperadas mínimas $C^*$")
     ax.grid(True, which="both", alpha=0.25)
