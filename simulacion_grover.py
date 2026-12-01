@@ -1,6 +1,7 @@
 """
-Simulación del algoritmo de Grover con canal despolarizante local y comparativa multi-canal (operadores de Kraus).
-Genera las tablas (CSV) y las 5 figuras en PDF para el reporte de Física Moderna.
+Simulación del algoritmo de Grover con canal despolarizante local y comparativa multi-canal
+(operadores de Kraus).
+Genera las 5 tablas (CSV) y las 5 figuras en PDF para el reporte de Física Moderna.
 
 Uso:
     python simulacion_grover.py
@@ -13,6 +14,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.ticker import NullFormatter, ScalarFormatter
+
 # Matrices de Pauli e identidad de 1 qubit (para validación y canales de Kraus)
 I2 = np.eye(2, dtype=np.complex128)
 X = np.array([[0, 1], [1, 0]], dtype=np.complex128)
@@ -82,6 +84,13 @@ def aplicar_canal_kraus_local(rho, n, kraus_ops):
             nuevo += t2
         tensor = nuevo
     return tensor.reshape(N, N)
+
+
+def validar_kraus_completitud(kraus_ops):
+    """Verifica la relación de completitud sum(K^dagger K) = I."""
+    suma = sum(K.conj().T @ K for K in kraus_ops)
+    err = float(np.max(np.abs(suma - I2)))
+    assert err < 1e-12, f"Falló completitud de Kraus: error={err:.2e}"
 
 
 def verificar_kraus_1qubit(p=0.15):
@@ -162,20 +171,49 @@ def biseccion(funcion, a, b, iteraciones=14):
     return 0.5 * (a + b)
 
 
+def kraus_canales(p):
+    """Operadores de Kraus de 1 qubit: despolarizante, desfasamiento puro y amortiguamiento de amplitud."""
+    return {
+        "Despolarizante": [np.sqrt(1.0 - p) * I2] + [np.sqrt(p / 3.0) * M for M in (X, Y, Z)],
+        "Desfasamiento puro": [np.sqrt(1.0 - p) * I2, np.sqrt(p) * Z],
+        "Amortiguamiento de amplitud": [
+            np.array([[1.0, 0.0], [0.0, np.sqrt(1.0 - p)]], dtype=np.complex128),
+            np.array([[0.0, np.sqrt(p)], [0.0, 0.0]], dtype=np.complex128),
+        ],
+    }
+
+
+def metricas_canal(n, ops, marcado, max_k=14):
+    """Devuelve (k1, P1, k*, C*) para un canal de Kraus local y un elemento marcado dado."""
+    validar_kraus_completitud(ops)
+    N = 2**n
+    rho = np.full((N, N), 1.0 / N, dtype=np.complex128)
+    probs = [float(np.real(rho[marcado, marcado]))]
+    for _ in range(max_k):
+        rho = aplicar_grover(rho, marcado)
+        rho = aplicar_canal_kraus_local(rho, n, ops)
+        assert abs(np.trace(rho) - 1.0) < 1e-12, "Falló preservación de traza en Kraus"
+        assert np.max(np.abs(rho - rho.conj().T)) < 1e-12, "Falló hermiticidad en Kraus"
+        probs.append(float(np.real(rho[marcado, marcado])))
+    probs = np.array(probs)
+
+    k1 = max_k
+    for k in range(1, max_k):
+        if probs[k] >= probs[k - 1] and probs[k] >= probs[k + 1]:
+            k1 = k
+            break
+    costos = np.arange(1, max_k + 1) / probs[1:]
+    idx = int(np.argmin(costos))
+    return k1, float(probs[k1]), idx + 1, float(costos[idx])
+
+
 def ejecutar_comparativa_canales(n=6, p=0.05, max_k=14):
     """Compara despolarizante, desfasamiento puro (T2) y amortiguamiento de amplitud (T1)."""
     N = 2**n
-    K_dep = [np.sqrt(1.0 - p) * I2] + [np.sqrt(p / 3.0) * M for M in (X, Y, Z)]
-    K_deph = [np.sqrt(1.0 - p) * I2, np.sqrt(p) * Z]
-    K_amp = [
-        np.array([[1.0, 0.0], [0.0, np.sqrt(1.0 - p)]], dtype=np.complex128),
-        np.array([[0.0, np.sqrt(p)], [0.0, 0.0]], dtype=np.complex128),
-    ]
-
     canales = [
-        ("Despolarizante", K_dep),
-        ("Desfasamiento puro ($T_2$)", K_deph),
-        ("Amortiguamiento de amplitud ($T_1$)", K_amp),
+        ("Despolarizante", kraus_canales(p)["Despolarizante"]),
+        ("Desfasamiento puro ($T_2$)", kraus_canales(p)["Desfasamiento puro"]),
+        ("Amortiguamiento de amplitud ($T_1$)", kraus_canales(p)["Amortiguamiento de amplitud"]),
     ]
 
     filas_t4 = []
@@ -184,11 +222,14 @@ def ejecutar_comparativa_canales(n=6, p=0.05, max_k=14):
 
     print(f"\n--- Comparativa multi-canal (N={N}, p={p}) ---")
     for nombre, ops in canales:
+        validar_kraus_completitud(ops)
         rho = np.full((N, N), 1.0 / N, dtype=np.complex128)
         probs = [float(np.real(rho[-1, -1]))]
         for _ in range(max_k):
             rho = aplicar_grover(rho)
             rho = aplicar_canal_kraus_local(rho, n, ops)
+            assert abs(np.trace(rho) - 1.0) < 1e-12, "Falló preservación de traza en Kraus"
+            assert np.max(np.abs(rho - rho.conj().T)) < 1e-12, "Falló hermiticidad en Kraus"
             probs.append(float(np.real(rho[-1, -1])))
 
         probs = np.array(probs)
@@ -222,39 +263,6 @@ def ejecutar_comparativa_canales(n=6, p=0.05, max_k=14):
         w.writerows(filas_t4)
 
 
-def kraus_canales(p):
-    """Operadores de Kraus de 1 qubit: despolarizante, desfasamiento puro y amortiguamiento de amplitud."""
-    return {
-        "Despolarizante": [np.sqrt(1.0 - p) * I2] + [np.sqrt(p / 3.0) * M for M in (X, Y, Z)],
-        "Desfasamiento puro": [np.sqrt(1.0 - p) * I2, np.sqrt(p) * Z],
-        "Amortiguamiento de amplitud": [
-            np.array([[1.0, 0.0], [0.0, np.sqrt(1.0 - p)]], dtype=np.complex128),
-            np.array([[0.0, np.sqrt(p)], [0.0, 0.0]], dtype=np.complex128),
-        ],
-    }
-
-
-def metricas_canal(n, ops, marcado, max_k=14):
-    """Devuelve (k1, P1, k*, C*) para un canal de Kraus local y un elemento marcado dado."""
-    N = 2**n
-    rho = np.full((N, N), 1.0 / N, dtype=np.complex128)
-    probs = [float(np.real(rho[marcado, marcado]))]
-    for _ in range(max_k):
-        rho = aplicar_grover(rho, marcado)
-        rho = aplicar_canal_kraus_local(rho, n, ops)
-        probs.append(float(np.real(rho[marcado, marcado])))
-    probs = np.array(probs)
-
-    k1 = max_k
-    for k in range(1, max_k):
-        if probs[k] >= probs[k - 1] and probs[k] >= probs[k + 1]:
-            k1 = k
-            break
-    costos = np.arange(1, max_k + 1) / probs[1:]
-    idx = int(np.argmin(costos))
-    return k1, float(probs[k1]), idx + 1, float(costos[idx])
-
-
 def ejecutar_comparativa_blancos(n=6, p=0.05, max_k=14):
     """Repite la comparativa de canales con distintos elementos marcados (peso de Hamming 0, 3 y n)
     y con igual factor de coherencia lambda = 1 - 4p/3 en los tres canales."""
@@ -271,12 +279,11 @@ def ejecutar_comparativa_blancos(n=6, p=0.05, max_k=14):
             filas.append([etiqueta, peso, nombre, p, k1, round(P1, 3), k_star, round(C_star, 2)])
             print(f"|{etiqueta}> | {nombre:28s} | k1={k1} | P1={P1:.3f} | k*={k_star} | C*={C_star:.2f}")
 
-    # Igual intensidad de coherencia: lambda = 1-4p/3 en los tres canales (marcado |1...1>)
     lam = 1.0 - 4.0 * p / 3.0
     p_equiv = {
         "Despolarizante": p,
-        "Desfasamiento puro": (1.0 - lam) / 2.0,      # 1 - 2p' = lambda
-        "Amortiguamiento de amplitud": 1.0 - lam**2,  # sqrt(1 - p') = lambda
+        "Desfasamiento puro": (1.0 - lam) / 2.0,
+        "Amortiguamiento de amplitud": 1.0 - lam**2,
     }
     print(f"\n--- Igual factor de coherencia lambda={lam:.4f} (marcado |{'1' * n}>) ---")
     for nombre, p_eq in p_equiv.items():
@@ -302,11 +309,11 @@ def main():
 
     plt.rcParams.update({
         "font.family": "serif",
-        "font.size": 10,
-        "axes.labelsize": 10,
+        "font.size": 11,
+        "axes.labelsize": 11,
         "legend.fontsize": 8,
-        "xtick.labelsize": 9,
-        "ytick.labelsize": 9,
+        "xtick.labelsize": 10,
+        "ytick.labelsize": 10,
     })
 
     ps_lista = [0, 0.01, 0.05, 0.1, 0.2]
@@ -346,7 +353,7 @@ def main():
         w.writerow(["N", "p", "k1", "P1", "k_star", "C_star", "clasico"])
         w.writerows(filas_t1)
 
-    # Figura 2
+    # Figura 2: Pureza y coherencia para N=16 y N=64
     fig, ejes = plt.subplots(2, 2, figsize=(9.2, 6.0))
     for fila, (n, kmax) in enumerate([(4, 8), (6, 14)]):
         N = 2**n
@@ -360,45 +367,49 @@ def main():
         ejes[fila, 0].set_title(f"Pureza ($N={N}$)")
         ejes[fila, 0].set_ylabel(r"$\gamma(\rho_k) = \mathrm{Tr}(\rho_k^2)$")
         ejes[fila, 1].set_title(f"Coherencia ($N={N}$)")
-        ejes[fila, 1].set_ylabel(r"$\mathcal{C}(\rho_k)$")
+        ejes[fila, 1].set_ylabel(r"$\mathcal{C}_{l_1}(\rho_k)$")
         for col in range(2):
             ejes[fila, col].set_xlabel("Iteraciones $k$")
             ejes[fila, col].grid(alpha=0.25)
-            ejes[fila, col].legend(frameon=False, ncol=2)
+            loc = "center right" if col == 0 else "upper right"
+            ejes[fila, col].legend(frameon=False, ncol=2, loc=loc, fontsize=7.5)
 
     plt.tight_layout()
     plt.savefig("figura2_pureza_coherencia.pdf")
     plt.close()
 
-    # Figura 3
+    # Figura 3: Costo esperado mínimo C* y C_v* vs p
     p_grid = np.linspace(0.0, 0.6, 61)
     fig, ax = plt.subplots(figsize=(6.2, 4.0))
     for n, color in [(4, "tab:blue"), (6, "tab:orange")]:
         N = 2**n
-        costos = [metricas_resumen(n, p)[3] for p in p_grid]
-        ax.plot(p_grid, costos, color=color, lw=1.8, label=f"Grover $N={N}$")
+        res = [metricas_resumen(n, p) for p in p_grid]
+        costos = [r[3] for r in res]
+        costos_v = [r[4] for r in res]
+        ax.plot(p_grid, costos, color=color, lw=1.8, label=rf"Grover $C^*$ ($N={N}$)")
+        ax.plot(p_grid, costos_v, color=color, ls="-.", lw=1.4, label=rf"Grover $C_v^*$ c/verif. ($N={N}$)")
         ax.axhline(
             (N + 1) / 2.0,
             color=color,
             ls="--",
             lw=1.2,
             alpha=0.8,
-            label=f"Clásico $N={N}$ ($(N+1)/2={(N+1)/2:.1f}$)",
+            label=rf"Clásico $N={N}$ ($(N+1)/2={(N+1)/2:.1f}$)",
         )
 
     ax.set_yscale("log")
     ax.yaxis.set_major_formatter(ScalarFormatter())
-    ax.set_yticks([2, 5, 10, 20, 30, 50])
+    ax.set_yticks([2, 5, 10, 20, 30, 50, 100])
     ax.yaxis.set_minor_formatter(NullFormatter())
     ax.set_xlabel("Probabilidad de error $p$ por qubit y por iteración")
-    ax.set_ylabel("Consultas esperadas mínimas $C^*$")
+    ax.set_ylabel(r"Consultas esperadas mínimas ($C^*$ y $C_v^*$)")
     ax.grid(True, which="both", alpha=0.25)
-    ax.legend(frameon=False)
+    ax.legend(frameon=False, ncol=2, fontsize=7.5)
     plt.tight_layout()
     plt.savefig("figura3_costo.pdf")
     plt.close()
 
-    # Tabla 2
+    # Tabla 2: Umbrales por bisección (N = 8 a 256)
     filas_t2 = []
     for n in range(3, 9):
         N = 2**n
@@ -414,7 +425,7 @@ def main():
         w.writerow(["N", "p_c", "p_c_verif", "p_star_1/2", "p_star_2/3"])
         w.writerows(filas_t2)
 
-    # Tabla 3 y Figura 4
+    # Tabla 3 y Figura 4: Escalamiento con N = 16 a 1024
     ns_escala = [4, 5, 6, 7, 8, 9, 10]
     Ns_escala = np.array([2**n for n in ns_escala], dtype=float)
     filas_t3 = []
@@ -459,6 +470,13 @@ def main():
 
     # Tabla 5: dependencia del elemento marcado e igual intensidad de coherencia
     ejecutar_comparativa_blancos(n=6, p=0.05, max_k=14)
+
+    # Valor exacto de k_v* y C_v* para N=1024, p=0.2
+    probs_1024, _, _, _, _, _ = simular(10, 0.2, int(np.ceil(1.6 * (np.pi / 4.0) * 32)) + 2)
+    ks_1024 = np.arange(1, len(probs_1024))
+    Cv_1024 = (ks_1024 + 1) / probs_1024[1:]
+    idx_v = int(np.argmin(Cv_1024))
+    print(f"\nN=1024, p=0.2 -> k_v*={ks_1024[idx_v]}, C_v*={Cv_1024[idx_v]:.2f}")
 
     print("\nListo: se generaron las 5 tablas CSV y las 5 figuras en PDF.")
 
