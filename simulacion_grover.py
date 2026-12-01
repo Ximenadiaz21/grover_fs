@@ -362,7 +362,7 @@ def main():
             _, pur, coh, _, _, _ = simular(n, p, kmax)
             ejes[fila, 0].plot(ks, pur, lw=1.5, label=f"$p={p}$")
             ejes[fila, 1].plot(ks, coh, lw=1.5, label=f"$p={p}$")
-
+        ejes[fila, 1].set_ylim(0, np.max(coh) * 1.18) 
         ejes[fila, 0].axhline(1.0 / N, color="gray", ls=":", lw=1.0, label="$1/N$")
         ejes[fila, 0].set_title(f"Pureza ($N={N}$)")
         ejes[fila, 0].set_ylabel(r"$\gamma(\rho_k) = \mathrm{Tr}(\rho_k^2)$")
@@ -401,6 +401,7 @@ def main():
     ax.yaxis.set_major_formatter(ScalarFormatter())
     ax.set_yticks([2, 5, 10, 20, 30, 50, 100])
     ax.yaxis.set_minor_formatter(NullFormatter())
+    ax.set_ylim(top=150)
     ax.set_xlabel("Probabilidad de error $p$ por qubit y por iteración")
     ax.set_ylabel(r"Consultas esperadas mínimas ($C^*$ y $C_v^*$)")
     ax.grid(True, which="both", alpha=0.25)
