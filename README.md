@@ -1,4 +1,4 @@
-#  Efecto de la Decoherencia en el Algoritmo de Grover
+# Efecto de la Decoherencia en el Algoritmo de Grover
 ### Modelado con Operadores de Kraus y Matrices de Densidad
 
 [![Versión](https://img.shields.io/badge/release-v1.0-A6192E?style=for-the-badge)](#)
@@ -6,7 +6,8 @@
 [![Curso](https://img.shields.io/badge/F%C3%ADsica%20Moderna-NRC%2013844-414141?style=for-the-badge)](#)
 [![Formato](https://img.shields.io/badge/Estilo-APA%207-1f6feb?style=for-the-badge)](#)
 
-> **Autoras:** Ximena Díaz Ortega (`00546506`) y Ana Sofía Calvo Padierna (`00550143`)  
+> **Autoras:** Ximena Díaz Ortega (`00546506`) · [`ximena.diaz21@anahuac.mx`](mailto:ximena.diaz21@anahuac.mx)  
+> Ana Sofía Calvo Padierna (`00550143`) · [`acalvo@anahuac.mx`](mailto:acalvo@anahuac.mx)  
 > **Institución:** Facultad de Ingeniería, Universidad Anáhuac México Norte  
 > **Asignatura:** Física Moderna (NRC 13844) — *Prof. Dr. Enrique Zamora Gallardo*
 
@@ -17,7 +18,7 @@
 
 ---
 
-##  ¿Qué hace este proyecto?
+## ¿Qué hace este proyecto?
 
 En un sistema cuántico aislado, el algoritmo de Grover encuentra un elemento marcado en una base de datos de $N$ estados con $O(\sqrt{N})$ consultas en lugar de $O(N)$. Sin embargo, en procesadores **NISQ** reales, cada iteración acumula ruido que mezcla el estado y debilita la interferencia constructiva.
 
@@ -30,7 +31,7 @@ Este repositorio implementa una **simulación determinista en Python** (sin ruid
 
 ---
 
-##  Requisitos e instalación
+## Requisitos e instalación
 
 Probado en **Python 3.14.7**, **NumPy 2.5.4** y **Matplotlib 3.11.2**.
 
@@ -38,3 +39,4 @@ Probado en **Python 3.14.7**, **NumPy 2.5.4** y **Matplotlib 3.11.2**.
 git clone [https://github.com/Ximenadiaz21/grover_fs.git](https://github.com/Ximenadiaz21/grover_fs.git)
 cd grover_fs
 pip install -r requirements.txt
+```
